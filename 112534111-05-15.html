@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>極簡美學 BMI 計算器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle at top left, #e0e7ff, #f3f4f6, #fae8ff);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #1f2937;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);
+        }
+
+        .input-field {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .input-field:focus {
+            background: white;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* 儀表板樣式 */
+        .gauge-container {
+            height: 12px;
+            background: #e5e7eb;
+            border-radius: 999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .gauge-bar {
+            height: 100%;
+            width: 0%;
+            transition: width 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+            background: linear-gradient(90deg, #3b82f6, #10b981, #f59e0b, #ef4444);
+        }
+
+        .marker {
+            position: absolute;
+            top: -4px;
+            width: 4px;
+            height: 20px;
+            background: #1f2937;
+            border-radius: 2px;
+            transition: left 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-card w-full max-w-lg p-10">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold tracking-tight text-slate-800 mb-2">健康指數</h1>
+            <p class="text-slate-500 font-light">追蹤您的 BMI，維持理想體態</p>
+        </header>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="relative">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 ml-1 mb-2 block">身高 (cm)</label>
+                <input type="number" id="height" placeholder="170" 
+                    class="input-field w-full px-5 py-4 border-none rounded-2xl text-lg focus:ring-2 focus:ring-blue-400 outline-none">
+            </div>
+
+            <div class="relative">
+                <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 ml-1 mb-2 block">體重 (kg)</label>
+                <input type="number" id="weight" placeholder="65" 
+                    class="input-field w-full px-5 py-4 border-none rounded-2xl text-lg focus:ring-2 focus:ring-blue-400 outline-none">
+            </div>
+        </div>
+
+        <button onclick="calculateBMI()" 
+            class="w-full bg-slate-800 hover:bg-slate-900 text-white font-medium py-4 rounded-2xl shadow-xl shadow-slate-200 transform transition hover:-translate-y-1 active:scale-95">
+            開始計算
+        </button>
+
+        <!-- 結果顯示區域 -->
+        <div id="resultArea" class="hidden mt-12 fade-in">
+            <div class="text-center mb-6">
+                <span class="text-slate-400 text-sm uppercase tracking-[0.2em]">您的數值</span>
+                <div class="flex items-baseline justify-center gap-1">
+                    <h2 id="bmiValue" class="text-7xl font-light text-slate-800">22.5</h2>
+                </div>
+                <div id="bmiStatus" class="mt-2 inline-block px-4 py-1 rounded-full text-sm font-medium">
+                    體重正常
+                </div>
+            </div>
+
+            <!-- 儀表板 -->
+            <div class="mb-8 px-2">
+                <div class="flex justify-between text-[10px] text-slate-400 mb-2 font-medium">
+                    <span>15 (過輕)</span>
+                    <span>18.5</span>
+                    <span>24 (正常)</span>
+                    <span>27</span>
+                    <span>35+ (肥胖)</span>
+                </div>
+                <div class="gauge-container">
+                    <div id="gaugeBar" class="gauge-bar"></div>
+                    <div id="marker" class="marker" style="left: 0%"></div>
+                </div>
+            </div>
+            
+            <div id="adviceBox" class="bg-white/50 border border-white/50 p-6 rounded-2xl text-slate-600 leading-relaxed shadow-sm">
+                <!-- 建議內容 -->
+            </div>
+
+            <button onclick="resetForm()" class="w-full mt-8 text-slate-400 hover:text-slate-600 transition text-sm font-medium">
+                清空並重新輸入
+            </button>
+        </div>
+
+        <div id="errorMsg" class="hidden mt-6 p-4 bg-red-50 text-red-500 rounded-xl text-center text-sm border border-red-100">
+            請輸入有效的數值以便我們進行計算。
+        </div>
+    </div>
+
+    <script>
+        function calculateBMI() {
+            const h = document.getElementById('height').value;
+            const w = document.getElementById('weight').value;
+            const resultArea = document.getElementById('resultArea');
+            const errorMsg = document.getElementById('errorMsg');
+            
+            if (!h || !w || h <= 0 || w <= 0) {
+                errorMsg.classList.remove('hidden');
+                resultArea.classList.add('hidden');
+                return;
+            }
+
+            errorMsg.classList.add('hidden');
+            const bmi = (w / ((h / 100) ** 2)).toFixed(1);
+            
+            // 更新數值
+            document.getElementById('bmiValue').innerText = bmi;
+            
+            // 計算儀表板位置 (15-40 範圍對應 0%-100%)
+            let percentage = ((bmi - 15) / (40 - 15)) * 100;
+            percentage = Math.min(Math.max(percentage, 0), 100);
+            document.getElementById('marker').style.left = `${percentage}%`;
+            document.getElementById('gaugeBar').style.width = `${percentage}%`;
+
+            const statusEl = document.getElementById('bmiStatus');
+            const adviceEl = document.getElementById('adviceBox');
+            
+            let config = {
+                status: '體重正常',
+                color: 'bg-emerald-100 text-emerald-700',
+                advice: '<strong>做得好！</strong> 您的體重維持在非常健康的範圍內。繼續保持均衡飲食與每週至少 150 分鐘的中強度運動。'
+            };
+
+            if (bmi < 18.5) {
+                config = {
+                    status: '體重過輕',
+                    color: 'bg-blue-100 text-blue-700',
+                    advice: '<strong>需要更多營養。</strong> 建議增加蛋白質與優質脂肪的攝取，並透過重量訓練來提升肌肉質量。'
+                };
+            } else if (bmi >= 24 && bmi < 27) {
+                config = {
+                    status: '體重過重',
+                    color: 'bg-orange-100 text-orange-700',
+                    advice: '<strong>稍微超標。</strong> 建議開始紀錄每日飲食，減少加工食品攝取，並增加有氧運動的頻率。'
+                };
+            } else if (bmi >= 27) {
+                config = {
+                    status: '肥胖',
+                    color: 'bg-red-100 text-red-700',
+                    advice: '<strong>健康警訊。</strong> 建議諮詢醫療專業人員，針對心血管與代謝健康進行檢查，並制定長期的健康管理計畫。'
+                };
+            }
+
+            statusEl.innerText = config.status;
+            statusEl.className = `mt-2 inline-block px-4 py-1 rounded-full text-sm font-medium ${config.color}`;
+            adviceEl.innerHTML = config.advice;
+            
+            resultArea.classList.remove('hidden');
+        }
+
+        function resetForm() {
+            document.getElementById('height').value = '';
+            document.getElementById('weight').value = '';
+            document.getElementById('resultArea').classList.add('hidden');
+        }
+
+        document.addEventListener('keypress', (e) => e.key === 'Enter' && calculateBMI());
+    </script>
+</body>
+</html>
